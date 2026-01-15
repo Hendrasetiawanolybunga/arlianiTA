@@ -1,0 +1,126 @@
+{% extends 'pelanggan/pelanggan_base.html' %}
+{% load humanize %}
+
+{% block title %}Detail Pesanan #{{ pesanan.idPemesanan }} - Mayckel Product{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'pelanggan_pesanan_riwayat' %}">Riwayat Pesanan</a></li>
+<li class="breadcrumb-item active" aria-current="page">Detail Pesanan #{{ pesanan.idPemesanan }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4"><i class="fas fa-receipt"></i> Detail Pesanan #{{ pesanan.idPemesanan }}</h2>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-info-circle"></i> Informasi Pesanan</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <td><strong>Tanggal:</strong></td>
+                        <td>{{ pesanan.tanggalPemesanan|date:"d/m/Y" }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Status:</strong></td>
+                        <td>
+                            {% if pesanan.status == 'Diproses' %}
+                                <span class="badge bg-warning">Diproses</span>
+                            {% elif pesanan.status == 'Dikirim' %}
+                                <span class="badge bg-primary">Dikirim</span>
+                            {% elif pesanan.status == 'Selesai' %}
+                                <span class="badge bg-success">Selesai</span>
+                            {% elif pesanan.status == 'Dibatalkan' %}
+                                <span class="badge bg-danger">Dibatalkan</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Total:</strong></td>
+                        <td>Rp {{ pesanan.totalPemesanan|intcomma }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h5><i class="fas fa-map-marker-alt"></i> Alamat Pengiriman</h5>
+            </div>
+            <div class="card-body">
+                <p>{{ pesanan.alamatPengiriman|linebreaksbr }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-list"></i> Detail Item</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Produk</th>
+                                <th>Kuantiti</th>
+                                <th>Harga</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in order_items %}
+                            <tr>
+                                <td>{{ item.idProduk.namaProduk }}</td>
+                                <td>{{ item.kuantiti }}</td>
+                                <td>Rp {{ item.idProduk.harga|intcomma }}</td>
+                                <td>Rp {{ item.subTotal|intcomma }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-file-invoice-dollar"></i> Rincian Pembayaran</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 text-start">
+                        <h5>Total Pembayaran:</h5>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <h4 class="text-primary">Rp {{ pesanan.totalPemesanan|intcomma }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <a href="{% url 'pelanggan_pesanan_riwayat' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Kembali ke Riwayat Pesanan
+        </a>
+    </div>
+</div>
+{% endblock %}

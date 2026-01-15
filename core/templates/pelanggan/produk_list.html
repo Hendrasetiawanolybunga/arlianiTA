@@ -1,0 +1,102 @@
+{% extends 'pelanggan/pelanggan_base.html' %}
+{% load humanize %}
+
+{% block title %}Produk - Mayckel Product{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active" aria-current="page">Produk</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4"><i class="fas fa-box"></i> Daftar Produk</h2>
+    </div>
+</div>
+
+{% if produk_jadi %}
+<div class="row g-3 justify-content-start"> {% for produk in produk_jadi %}
+    <div class="col-6 col-md-6 mb-4 d-flex"> {% if produk.stok <= 0 %}
+            <div class="card w-100 shadow-sm product-card h-100 border-danger" style="position: relative; opacity: 0.8; overflow: hidden;">
+                <div class="out-of-stock-overlay" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(220, 53, 69, 0.6); z-index: 10; display: flex; align-items: center; justify-content: center;">
+                    <span class="text-white fw-bold small">STOK HABIS</span>
+                </div>
+        {% else %}
+            <div class="card w-100 shadow-sm product-card h-100 border-0" style="overflow: hidden;">
+        {% endif %}
+            
+            {% if produk.foto %}
+                <img src="{{ produk.foto.url }}" class="card-img-top" alt="{{ produk.namaProduk }}" style="height: 150px; object-fit: cover;">
+            {% else %}
+                <div class="bg-light d-flex align-items-center justify-content-center" style="height: 150px;">
+                    <i class="fas fa-image fa-2x text-muted"></i>
+                </div>
+            {% endif %}
+
+            <div class="card-body d-flex flex-column p-2"> <h6 class="card-title mb-1 fw-bold text-truncate">{{ produk.namaProduk }}</h6>
+                
+                <div class="small text-muted mb-2">
+                    <p class="mb-0" style="font-size: 0.85rem;">Stok: {{ produk.stok_display|intcomma }} {{ produk.satuan }}</p>
+                    <p class="mb-0" style="font-size: 0.85rem;">Harga: <span class="text-primary fw-bold">Rp {{ produk.harga|intcomma }}</span></p>
+                </div>
+
+                {% if produk.keterangan %}
+                    <p class="card-text text-muted mb-2" style="font-size: 0.8rem;">
+                        <small><i class="fas fa-info-circle text-info me-1"></i>{{ produk.keterangan }}</small>
+                    </p>
+                {% endif %}
+                
+                {% if produk.deskripsi %}
+                    <p class="card-text text-muted mb-2 d-none d-sm-block" style="font-size: 0.75rem;">
+                        {{ produk.deskripsi|truncatewords:8 }}
+                    </p>
+                {% endif %}
+
+                <div class="mt-auto">
+                    <form method="post" action="{% url 'pelanggan_keranjang_add' %}" style="display: block;">
+                        {% csrf_token %}
+                        <input type="hidden" name="produk_id" value="{{ produk.idProduk }}">
+                        
+                        {% if produk.stok > 0 %}
+                        <div class="input-group input-group-sm mb-2">
+                            <span class="input-group-text p-1"><i class="fas fa-cubes" style="font-size: 0.7rem;"></i></span>
+                            <input type="number" name="kuantiti" class="form-control form-control-sm" value="1" min="1" step="1" max="{{ produk.stok }}">
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary w-100 p-1" style="font-size: 0.75rem;">
+                            <i class="fas fa-shopping-cart"></i> + Keranjang
+                        </button>
+                        {% else %}
+                        <button type="button" class="btn btn-sm btn-outline-secondary w-100 p-1" style="font-size: 0.75rem;" disabled>
+                            <i class="fas fa-ban"></i> Habis
+                        </button>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle"></i> Tidak ada produk yang tersedia saat ini.
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+    
+        document.querySelectorAll('form[action="{% url "pelanggan_keranjang_add" %}"]').forEach(function(form) {
+            form.addEventListener('submit', function(e) {
+                // Logic submit tetap terjaga
+            });
+        });
+    });
+</script>
+{% endblock %}

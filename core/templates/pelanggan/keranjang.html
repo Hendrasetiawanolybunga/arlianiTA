@@ -1,0 +1,129 @@
+{% extends 'pelanggan/pelanggan_base.html' %}
+{% load humanize %}
+
+{% block title %}Keranjang Belanja - Mayckel Product{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4"><i class="fas fa-shopping-cart"></i> Keranjang Belanja</h2>
+    </div>
+</div>
+
+{% if cart_items %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Produk</th>
+                                <th>Harga</th>
+                                <th>Kuantiti</th>
+                                <th>Isi per Kemasan</th>
+                                <th>Subtotal</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in cart_items %}
+                            <tr id="cart-item-{{ item.produk_id }}">
+                                <td>
+                                    {% if item.produk_obj.foto %}
+                                    <img src="{{ item.produk_obj.foto.url }}" alt="{{ item.nama }}" style="width: 50px; height: 50px; object-fit: cover; margin-right: 10px;">
+                                    {% endif %}
+                                    {{ item.produk_obj.namaProduk }}  
+                                </td>
+                                <td>Rp {{ item.harga|intcomma }}</td>
+                                <td>
+                                    <div class="input-group" style="width: 150px;">
+                                        <form method="post" action="{% url 'pelanggan_keranjang_update' %}" class="quantity-form">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="cart_key" value="{{ item.cart_key }}">
+                                            <input type="number" name="kuantiti" class="form-control text-center qty-input" 
+                                                   value="{{ item.kuantiti }}" 
+                                                   min="1" max="{{ item.stok }}" 
+                                                   step="1"
+                                                   id="qty-input-{{ item.cart_key }}" 
+                                                   oninput="this.form.submit();">
+                                        </form>
+                                    </div>
+                                    <small class="text-muted">Maksimal pesan: {{ item.max_kuantiti_display }} jumlah</small>
+                                </td>
+                                <td>{{ item.isi_per_kemasan }} {{ item.satuan }}</td>
+                                <td>Rp <span class="item-subtotal" data-cart-key="{{ item.cart_key }}" id="subtotal-{{ item.produk_id }}">{{ item.subtotal|intcomma }}</span></td>
+                                <td>
+                                    <form method="post" action="{% url 'pelanggan_keranjang_delete' %}" style="display: inline;">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="cart_key" value="{{ item.cart_key }}">
+                                        <button type="submit" class="btn btn-sm btn-danger" 
+                                                onclick="return confirm('Apakah Anda yakin ingin menghapus item ini dari keranjang?')">
+                                            <i class="fas fa-trash"></i> Hapus
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <a href="{% url 'pelanggan_produk_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Lanjut Belanja
+                        </a>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <h4>Total: Rp <span id="cart-total-bayar">{{ total_keranjang|intcomma }}</span></h4>
+                        <a href="{% url 'pelanggan_checkout_view' %}" class="btn btn-success btn-lg">
+                            <i class="fas fa-check-circle"></i> Lanjut ke Checkout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle"></i> Keranjang belanja Anda kosong.
+        </div>
+        <div class="text-center">
+            <a href="{% url 'pelanggan_produk_list' %}" class="btn btn-primary">
+                <i class="fas fa-box"></i> Lihat Produk
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Restore focus to the last active input after page load
+        const activeInputId = localStorage.getItem('activeInputId');
+        if (activeInputId) {
+            const activeInput = document.getElementById(activeInputId);
+            if (activeInput) {
+                setTimeout(() => {
+                    activeInput.focus();
+                    // Optionally place cursor at the end of the input
+                    const val = activeInput.value;
+                    activeInput.value = '';
+                    activeInput.value = val;
+                }, 100); // Small delay to ensure page is loaded
+            }
+            // Clear the stored ID after restoring focus
+            localStorage.removeItem('activeInputId');
+        }
+    });
+</script>
+{% endblock %}

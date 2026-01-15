@@ -1,0 +1,101 @@
+{% load i18n admin_urls %}
+<div class="submit-row">
+{% block submit-row %}
+{% if show_save %}<input type="submit" value="{% translate 'Save' %}" class="default" name="_save">{% endif %}
+{% if show_save_as_new %}<input type="submit" value="{% translate 'Save as new' %}" name="_saveasnew">{% endif %}
+{% if show_save_and_add_another %}<input type="submit" value="{% translate 'Save and add another' %}" name="_addanother">{% endif %}
+{% if show_save_and_continue %}<input type="submit" value="{% if can_change %}{% translate 'Save and continue editing' %}{% else %}{% translate 'Save and view' %}{% endif %}" name="_continue">{% endif %}
+<button type="reset" class="cancel-button">{% translate 'Cancel' %}</button>
+{% if show_close %}
+    {% url opts|admin_urlname:'changelist' as changelist_url %}
+    <a href="{% add_preserved_filters changelist_url %}" class="closelink">{% translate 'Close' %}</a>
+{% endif %}
+{% if show_delete_link and original %}
+    {% url opts|admin_urlname:'delete' original.pk|admin_urlquote as delete_url %}
+    <a href="{% add_preserved_filters delete_url %}" class="deletelink">{% translate "Delete" %}</a>
+{% endif %}
+{% endblock %}
+</div>
+
+<style>
+.cancel-button {
+    background-color: #6c757d;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+    font-size: 14px;
+    margin: 4px 2px;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.cancel-button:hover {
+    background-color: #5a6268;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const cancelButton = document.querySelector('.cancel-button');
+    if (cancelButton) {
+        cancelButton.addEventListener('click', function(e) {
+            e.preventDefault();
+            // Reset the form to its initial state
+            const form = document.querySelector('#content-main form');
+            if (form) {
+                form.reset();
+                
+                // For select elements, we need to manually reset to the initial value
+                const selects = form.querySelectorAll('select');
+                selects.forEach(select => {
+                    const initialValue = select.getAttribute('data-initial-value');
+                    if (initialValue !== null) {
+                        select.value = initialValue;
+                    }
+                });
+                
+                // For checkboxes and radio buttons
+                const checkboxes = form.querySelectorAll('input[type="checkbox"], input[type="radio"]');
+                checkboxes.forEach(checkbox => {
+                    const initialValue = checkbox.getAttribute('data-initial-checked');
+                    if (initialValue !== null) {
+                        checkbox.checked = initialValue === 'true';
+                    }
+                });
+                
+                // Show a message
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'alert alert-info';
+                messageDiv.textContent = 'Form has been reset to initial values.';
+                messageDiv.style.marginTop = '10px';
+                
+                // Insert the message after the submit row
+                const submitRow = document.querySelector('.submit-row');
+                if (submitRow) {
+                    submitRow.parentNode.insertBefore(messageDiv, submitRow.nextSibling);
+                    
+                    // Remove the message after 3 seconds
+                    setTimeout(() => {
+                        messageDiv.remove();
+                    }, 3000);
+                }
+            }
+        });
+    }
+    
+    // Store initial values for select elements
+    const selects = document.querySelectorAll('select');
+    selects.forEach(select => {
+        select.setAttribute('data-initial-value', select.value);
+    });
+    
+    // Store initial checked state for checkboxes and radio buttons
+    const checkboxes = document.querySelectorAll('input[type="checkbox"], input[type="radio"]');
+    checkboxes.forEach(checkbox => {
+        checkbox.setAttribute('data-initial-checked', checkbox.checked);
+    });
+});
+</script>

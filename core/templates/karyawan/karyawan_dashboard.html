@@ -1,0 +1,314 @@
+{% extends 'karyawan/karyawan_base.html' %}
+
+{% block title %}Dashboard Karyawan{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4 fw-bold">
+            <i class="fas fa-user"></i> Dashboard Karyawan - {{ karyawan.nama }}
+        </h2>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-6 col-md-4 mb-3">
+        <div class="card card-custom metric-card h-100 shadow">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title fw-semibold text-muted">Total Produksi</h6>
+                        <h2 class="fw-bold text-dark">{{ total_productions }}</h2>
+                    </div>
+                    <div class="icon-circle bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; min-width: 50px;">
+                        <i class="fas fa-industry fa-lg"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-6 col-md-4 mb-3">
+        <div class="card card-custom h-100 shadow" style="border-left-color: #007bff;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title fw-semibold text-muted">Produksi Tahu</h6>
+                        <h2 class="fw-bold text-dark">{{ total_tahu }}</h2>
+                    </div>
+                    <div class="icon-circle bg-info text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; min-width: 50px;">
+                        <i class="fas fa-cheese fa-lg"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-6 col-md-4 mb-3">
+        <div class="card card-custom production-card h-100 shadow">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title fw-semibold text-muted">Produksi Tempe</h6>
+                        <h2 class="fw-bold text-dark">{{ total_tempe }}</h2>
+                    </div>
+                    <div class="icon-circle bg-warning text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; min-width: 50px;">
+                        <i class="fas fa-seedling fa-lg"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <button type="button" class="btn btn-primary btn-custom" data-bs-toggle="modal" data-bs-target="#inputProduksiModal">
+            <i class="fas fa-plus me-2"></i> Input Produksi Baru
+        </button>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card card-custom shadow">
+            <div class="card-header bg-white">
+                <h5 class="mb-0 fw-bold"><i class="fas fa-history me-2"></i> Riwayat Produksi Terbaru</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_productions %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Jenis Hasil</th>
+                                <th>Jumlah</th>
+                                <th>Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for produksi in recent_productions %}
+                            <tr>
+                                <td>{{ produksi.tanggalProduksi|date:"d M Y" }}</td>
+                                <td>{{ produksi.jenisHasil }}</td>
+                                <td>{{ produksi.jumlahHasil }} {{ produksi.satuanHasil }}</td>
+                                <td>{{ produksi.keterangan|default:"-" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">Belum ada data produksi.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="inputProduksiModal" tabindex="-1" aria-labelledby="inputProduksiModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="inputProduksiModalLabel">
+                    <i class="fas fa-industry me-2"></i> Input Produksi Baru
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{% url 'core:karyawan_produksi_input' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="tanggalProduksi" class="form-label fw-medium">Tanggal Produksi</label>
+                            <input type="date" class="form-control" id="tanggalProduksi" name="tanggalProduksi" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="jenisHasil" class="form-label fw-medium">Jenis Hasil</label>
+                            <select class="form-select" id="jenisHasil" name="jenisHasil" required>
+                                <option value="">Pilih Jenis</option>
+                                <option value="Tahu">Tahu</option>
+                                <option value="Tempe">Tempe</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="jumlahHasil" class="form-label fw-medium">Jumlah Hasil</label>
+                            <input type="number" class="form-control" id="jumlahHasil" name="jumlahHasil" min="1" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="satuanHasil" class="form-label fw-medium">Satuan</label>
+                            <input type="text" class="form-control" id="satuanHasil" name="satuanHasil" placeholder="Masukkan satuan (buah, kg, liter, dll)" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="keterangan" class="form-label fw-medium">Keterangan</label>
+                        <textarea class="form-control" id="keterangan" name="keterangan" rows="2"></textarea>
+                    </div>
+                    
+                    <hr>
+                    
+                    <h6 class="fw-bold"><i class="fas fa-boxes me-2"></i> Bahan Baku Terpakai</h6>
+                    <div id="detail-produksi-container">
+                        <div class="detail-produksi-row row mb-2">
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">Bahan Baku</label>
+                                <select class="form-select bahan-baku-select" name="idBahanBaku[]">
+                                    <option value="">Pilih Bahan Baku</option>
+                                    {% for bahan in bahan_baku %}
+                                    <option value="{{ bahan.idBahanBaku }}" 
+                                            data-satuan-produksi="{{ bahan.satuan_produksi|default:bahan.satuan }}" 
+                                            data-satuan="{{ bahan.satuan }}">
+                                        {{ bahan.nama }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium jumlah-bahan-label">Jumlah Bahan Terpakai</label>
+                                <input type="number" class="form-control jumlah-bahan-input" name="jumlahBahanTerpakai[]" min="0" step="0.01" placeholder="Jumlah">
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="button" class="btn btn-danger remove-detail-btn" disabled>
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="button" class="btn btn-secondary btn-sm" id="add-detail-btn">
+                        <i class="fas fa-plus me-1"></i> Tambah Bahan Baku
+                    </button>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Batal
+                    </button>
+                    <button type="submit" class="btn btn-primary btn-custom">
+                        <i class="fas fa-save me-1"></i> Simpan Produksi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Ensure dropdown text is black */
+    .bahan-baku-select option {
+        color: black;
+    }
+    .form-select {
+        color: black !important;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Set today's date as default
+    document.getElementById('tanggalProduksi').valueAsDate = new Date();
+    
+    // Function to update unit label based on selected product
+    function updateUnitLabel(selectElement) {
+        const row = selectElement.closest('.detail-produksi-row');
+        const label = row.querySelector('.jumlah-bahan-label');
+        const selectedOption = selectElement.options[selectElement.selectedIndex];
+        
+        if (selectedOption.value) {
+            const satuanProduksi = selectedOption.getAttribute('data-satuan-produksi');
+            if (satuanProduksi) {
+                label.textContent = `Jumlah Bahan Terpakai (${satuanProduksi})`;
+            } else {
+                label.textContent = 'Jumlah Bahan Terpakai';
+            }
+        } else {
+            label.textContent = 'Jumlah Bahan Terpakai';
+        }
+    }
+    
+    // Initial setup for the first row
+    document.addEventListener('DOMContentLoaded', function() {
+        const initialSelects = document.querySelectorAll('.bahan-baku-select');
+        initialSelects.forEach(function(select) {
+            select.addEventListener('change', function() {
+                updateUnitLabel(this);
+            });
+        });
+    });
+    
+    // Add detail produksi row
+    document.getElementById('add-detail-btn').addEventListener('click', function() {
+        const container = document.getElementById('detail-produksi-container');
+        
+        const newRow = document.createElement('div');
+        newRow.className = 'detail-produksi-row row mb-2';
+        
+        // PERBAIKAN: Menambahkan class 'jumlah-bahan-label' pada label baris baru
+        newRow.innerHTML = `
+            <div class="col-md-4">
+                <label class="form-label fw-medium">Bahan Baku</label>
+                <select class="form-select bahan-baku-select" name="idBahanBaku[]">
+                    <option value="">Pilih Bahan Baku</option>
+                    {% for bahan in bahan_baku %}
+                    <option value="{{ bahan.idBahanBaku }}" 
+                            data-satuan-produksi="{{ bahan.satuan_produksi|default:bahan.satuan }}" 
+                            data-satuan="{{ bahan.satuan }}">
+                        {{ bahan.nama }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-medium jumlah-bahan-label">Jumlah Bahan Terpakai</label>
+                <input type="number" class="form-control jumlah-bahan-input" name="jumlahBahanTerpakai[]" min="0" step="0.01" placeholder="Jumlah">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="button" class="btn btn-danger remove-detail-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        `;
+        container.appendChild(newRow);
+        
+        // Add event listener to the new select
+        const newSelect = newRow.querySelector('.bahan-baku-select');
+        newSelect.addEventListener('change', function() {
+            updateUnitLabel(this);
+        });
+        
+        // Enable remove button for all rows if more than 1
+        const removeButtons = container.querySelectorAll('.remove-detail-btn');
+        if (removeButtons.length > 1) {
+            removeButtons.forEach(btn => {
+                btn.disabled = false;
+            });
+        }
+    });
+    
+    // Remove detail produksi row (Event Delegation)
+    document.getElementById('detail-produksi-container').addEventListener('click', function(e) {
+        if (e.target.closest('.remove-detail-btn')) {
+            const button = e.target.closest('.remove-detail-btn');
+            const row = button.closest('.detail-produksi-row');
+            
+            const totalRows = document.querySelectorAll('.detail-produksi-row').length;
+            if (totalRows > 1) {
+                row.remove();
+                
+                // Disable remove button if only one row left
+                const removeButtons = document.querySelectorAll('.remove-detail-btn');
+                if (removeButtons.length === 1) {
+                    removeButtons[0].disabled = true;
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

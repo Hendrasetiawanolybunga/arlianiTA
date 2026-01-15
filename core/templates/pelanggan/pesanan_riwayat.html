@@ -1,0 +1,94 @@
+{% extends 'pelanggan/pelanggan_base.html' %}
+{% load humanize %}
+
+{% block title %}Riwayat Pesanan - Mayckel Product{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active" aria-current="page">Riwayat Pesanan</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4"><i class="fas fa-history"></i> Riwayat Pesanan</h2>
+    </div>
+</div>
+
+{% if pesanan_list %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>No. Pesanan</th>
+                                <th>Tanggal</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pesanan in pesanan_list %}
+                            <tr>
+                                <td>{{ pesanan.idPemesanan }}</td>
+                                <td>{{ pesanan.tanggalPemesanan|date:"d/m/Y" }}</td>
+                                <td>Rp {{ pesanan.totalPemesanan|intcomma }}</td>
+                                <td>
+                                    {% if pesanan.status == 'Diproses' %}
+                                        <span class="badge bg-warning">Diproses</span>
+                                    {% elif pesanan.status == 'Dikirim' %}
+                                        <span class="badge bg-primary">Dikirim</span>
+                                    {% elif pesanan.status == 'Selesai' %}
+                                        <span class="badge bg-success">Selesai</span>
+                                    {% elif pesanan.status == 'Dibatalkan' %}
+                                        <span class="badge bg-danger">Dibatalkan</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'pelanggan_pesanan_detail' pk=pesanan.idPemesanan %}" class="btn btn-sm btn-info">
+                                        <i class="fas fa-eye"></i> Detail
+                                    </a>
+                                    {% if pesanan.status == 'Diproses' %}
+                                        <a href="{% url 'pelanggan_pesanan_batalkan' pesanan_id=pesanan.idPemesanan %}" 
+                                           class="btn btn-sm btn-danger ms-1" 
+                                           onclick="return confirm('Apakah Anda yakin ingin membatalkan pesanan ini?')">
+                                            <i class="fas fa-times"></i> Batalkan
+                                        </a>
+                                    {% endif %}
+                                    {% if pesanan.status == 'Dikirim' or pesanan.status == 'Selesai' %}
+                                        <a href="{% url 'pelanggan_pesanan_feedback' pk=pesanan.idPemesanan %}" 
+                                           class="btn btn-sm btn-success ms-1">
+                                            <i class="fas fa-comment"></i> Feedback
+                                        </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle"></i> Anda belum memiliki riwayat pesanan.
+        </div>
+    </div>
+</div>
+{% endif %}
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // No JavaScript needed for this page anymore
+</script>
+{% endblock %}

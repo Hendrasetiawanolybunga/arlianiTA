@@ -1,0 +1,312 @@
+{% extends "admin/index.html" %}
+{% load static %}
+{% load humanize %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+    /* Force modal z-index to fix overlay issues */
+    .modal-backdrop { z-index: 1040 !important; }
+    #stockAlertModal { z-index: 1050 !important; }
+
+    /* Custom dashboard styles */
+    .small-box {
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        position: relative;
+        display: block;
+        margin-bottom: 20px;
+        overflow: hidden;
+        transition: transform 0.2s ease;
+        color: #fff !important; 
+    }
+
+    .small-box > .inner { padding: 20px; }
+
+    .small-box h3 {
+        font-size: clamp(1.2rem, 2.2vw, 2rem);
+        font-weight: 800;
+        margin: 0 0 5px 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        letter-spacing: -1px;
+    }
+
+    .small-box p { font-size: 0.9rem; font-weight: 500; margin-bottom: 0; opacity: 0.9; }
+
+    .small-box .icon {
+        transition: all .3s linear;
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        z-index: 0;
+        font-size: 45px;
+        color: rgba(0, 0, 0, 0.15);
+    }
+
+    .small-box:hover { transform: translateY(-5px); text-decoration: none; }
+    .small-box:hover .icon { font-size: 50px; color: rgba(0, 0, 0, 0.25); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid pt-3">
+    <div class="row">
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-info">
+                <div class="inner">
+                    <h3>{{ total_produk|intcomma }}</h3>
+                    <p>Total Produk</p>
+                </div>
+                <div class="icon"><i class="fas fa-box"></i></div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-danger">
+                <div class="inner">
+                    <h3>{{ total_bahan_baku|intcomma }}</h3>
+                    <p>Total Bahan Baku</p>
+                </div>
+                <div class="icon"><i class="fas fa-cubes"></i></div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-success">
+                <div class="inner">
+                    <h3>{{ total_pelanggan|intcomma }}</h3>
+                    <p>Total Pelanggan</p>
+                </div>
+                <div class="icon"><i class="fas fa-users"></i></div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-warning text-dark">
+                <div class="inner">
+                    <h3>{{ total_pemesanan|intcomma }}</h3>
+                    <p>Total Pemesanan</p>
+                </div>
+                <div class="icon"><i class="fas fa-shopping-cart"></i></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card card-outline card-primary shadow-sm">
+                <div class="card-header border-0 bg-white">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h3 class="mb-0">Total Pendapatan : <strong style="color: #28a745; text-shadow: 1px 1px 2px rgba(0,0,0,0.1);"> Rp {{ total_pendapatan|intcomma }}</strong> </h3>
+                        </div>
+                    </div>
+                    <h3 class="card-title mt-3 text-muted">
+                        <i class="fas fa-chart-line mr-1 text-primary"></i>
+                        Analisis Pendapatan Bulanan
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 320px;">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if jumlah_kritis > 0 %}
+<div class="modal fade" id="stockAlertModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content shadow-lg" style="border-radius: 15px; overflow: hidden;">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title font-weight-bold">
+                    <i class="fas fa-exclamation-triangle mr-2"></i> PERHATIAN: Stok Mencapai Batas Kritis!
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="mr-3">
+                        <i class="fas fa-box-open text-danger" style="font-size: 2.5rem;"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-1 font-weight-bold text-dark">Laporan Inventaris Sistem</h6>
+                        <p class="mb-0 text-muted small">Ditemukan <strong>{{ jumlah_kritis }} item</strong> yang memerlukan pengisian ulang segera untuk menjaga kelancaran operasional.</p>
+                    </div>
+                </div>
+
+                <hr>
+
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered shadow-sm">
+                        <thead class="bg-light text-center">
+                            <tr>
+                                <th style="width: 50%;">Nama Barang</th>
+                                <th>Jenis</th>
+                                <th>Stok Saat Ini</th>
+                                <th>Ambang Batas</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Produk Jadi Section -->
+                            {% for produk in stok_kritis.produk %}
+                            <tr>
+                                <td class="font-weight-bold align-middle">{{ produk.namaProduk }}</td>
+                                <td class="text-center align-middle">
+                                    <span class="badge badge-info">Produk Jadi</span>
+                                </td>
+                                <td class="text-center align-middle text-danger font-weight-bold">
+                                    {{ produk.stok_display|floatformat:0 }} {{ produk.satuan }}
+                                </td>
+                                <td class="text-center align-middle text-muted">
+                                    {{ produk.stok_minimum|floatformat:0 }} {{ produk.satuan }}
+                                </td>
+                                <td class="text-center align-middle">
+                                    <span class="badge badge-pill badge-danger">Restock</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            
+                            <!-- Bahan Baku Section -->
+                            {% for bahan in stok_kritis.bahan_baku %}
+                            <tr>
+                                <td class="font-weight-bold align-middle">{{ bahan.nama }}</td>
+                                <td class="text-center align-middle">
+                                    <span class="badge badge-warning text-dark">Bahan Baku</span>
+                                </td>
+                                <td class="text-center align-middle text-danger font-weight-bold">
+                                    {{ bahan.stok|floatformat:2 }} {{ bahan.satuan }}
+                                </td>
+                                <td class="text-center align-middle text-muted">
+                                    {{ bahan.stok_minimum|floatformat:2 }} {{ bahan.satuan }}
+                                </td>
+                                <td class="text-center align-middle">
+                                    <span class="badge badge-pill badge-danger">Restock</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-3 p-3 bg-light rounded border-left border-danger">
+                    <h6 class="font-weight-bold mb-1"><i class="fas fa-info-circle mr-1"></i> Instruksi Tindakan:</h6>
+                    <ol class="mb-0 pl-3 small text-secondary">
+                        <li>Lakukan pengecekan fisik di gudang untuk memastikan akurasi data.</li>
+                        <li>Hubungi supplier atau buat rencana produksi untuk item di atas.</li>
+                        <li>Update data stok di sistem segera setelah barang diterima.</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="modal-footer bg-white border-top-0">
+                <button type="button" class="btn btn-outline-secondary px-4" data-dismiss="modal">Nanti Saya</button>
+                <div class="btn-group">
+                    <a href="{% url 'admin:core_produk_changelist' %}" class="btn btn-danger px-4 shadow-sm">
+                        <i class="fas fa-box mr-1"></i> Kelola Produk
+                    </a>
+                    <a href="{% url 'admin:core_bahanbaku_changelist' %}" class="btn btn-warning text-dark px-4 shadow-sm">
+                        <i class="fas fa-cubes mr-1"></i> Kelola Bahan
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extrajs %}
+{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    (function () {
+        var initDashboard = function () {
+            var $ = window.jQuery || window.django.jQuery;
+            if ($) {
+                if ($('#stockAlertModal').length) {
+                    $('#stockAlertModal').appendTo('body').modal('show');
+                }
+
+                var chartElem = document.getElementById('revenueChart');
+                if (chartElem) {
+                    // Get the data from script tag using JSON with error handling
+                    var labelsData = null;
+                    var revenueData = null;
+                    
+                    try {
+                        var labelsElement = document.getElementById('labels-data');
+                        if (labelsElement && labelsElement.textContent) {
+                            labelsData = JSON.parse(labelsElement.textContent);
+                        }
+                    } catch (e) {
+                        console.error('Error parsing labels data:', e);
+                    }
+                    
+                    try {
+                        var revenueElement = document.getElementById('revenue-data');
+                        if (revenueElement && revenueElement.textContent) {
+                            revenueData = JSON.parse(revenueElement.textContent);
+                        }
+                    } catch (e) {
+                        console.error('Error parsing revenue data:', e);
+                    }
+                    
+                    // Check if data is available before creating chart
+                    if (labelsData && revenueData) {
+                        var ctx = chartElem.getContext('2d');
+                        new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: labelsData,
+                                datasets: [{
+                                    label: 'Pendapatan (Rp)',
+                                    data: revenueData,
+                                    backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                                    borderColor: '#007bff',
+                                    borderWidth: 3,
+                                    tension: 0.3,
+                                    fill: true,
+                                    pointBackgroundColor: '#007bff'
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    y: {
+                                        beginAtZero: true,
+                                        ticks: {
+                                            callback: function(value) {
+                                                return 'Rp ' + value.toLocaleString('id-ID');
+                                            }
+                                        }
+                                    }
+                                },
+                                plugins: {
+                                    legend: { display: false }
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initDashboard);
+        } else {
+            initDashboard();
+        }
+    })();
+</script>
+
+<!-- Hidden script tags to safely pass data from Django to JavaScript -->
+{% if labels and monthly_revenue %}
+<script id="labels-data" type="application/json">{{ labels|safe }}</script>
+<script id="revenue-data" type="application/json">{{ monthly_revenue|safe }}</script>
+{% endif %}
+{% endblock %}
